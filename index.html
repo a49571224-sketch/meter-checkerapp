@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>فاحص العداد</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --card: #151f33;
+      --panel: #0f172a;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --border: #273449;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding: 12px;
+      display: flex;
+      justify-content: center;
+    }
+    .app {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 2px;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    .badge {
+      font-size: 0.75rem;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 4px 8px;
+      border-radius: 999px;
+    }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+    input, select {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+    .presets { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    button {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary { background: var(--accent); color: #082f49; border-color: var(--accent); }
+    button.success { background: var(--green); color: #052e16; border-color: var(--green); }
+    button.danger { background: var(--red); color: #fef2f2; border-color: var(--red); }
+    button:active { transform: scale(0.98); }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .stat {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+    .stat .k { font-size: 0.78rem; color: var(--muted); }
+    .stat .v { font-size: 1.2rem; font-weight: 800; margin-top: 3px; color: var(--accent); }
+    .compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .led-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .led {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      margin: 6px auto;
+      background: #273449;
+      transition: transform 0.06s, background 0.06s, box-shadow 0.06s;
+    }
+    .led.expected-on {
+      background: var(--accent);
+      box-shadow: 0 0 22px var(--accent);
+      transform: scale(1.12);
+    }
+    .led.actual-on {
+      background: var(--red);
+      box-shadow: 0 0 22px var(--red);
+      transform: scale(1.12);
+    }
+    .status-bar {
+      padding: 10px;
+      border-radius: 10px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 0.95rem;
+      background: var(--panel);
+      border: 1px solid var(--border);
+    }
+    .status-bar.ok { border-color: var(--green); color: #86efac; background: rgba(34,197,94,0.12); }
+    .status-bar.fast { border-color: var(--red); color: #fca5a5; background: rgba(239,68,68,0.12); }
+    .status-bar.slow { border-color: var(--amber); color: #fde68a; background: rgba(245,158,11,0.12); }
+    .cam-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #020617;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      margin-top: 10px;
+    }
+    video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .reticle {
+      position: absolute;
+      width: 64px;
+      height: 64px;
+      border: 2px solid var(--accent);
+      border-radius: 12px;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 0 999px rgba(2, 6, 23, 0.35);
+      pointer-events: none;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .row button { flex: 1; }
+    .tap-btn {
+      width: 100%;
+      padding: 16px;
+      font-size: 1.08rem;
+      margin-top: 8px;
+    }
+    .small { font-size: 0.8rem; color: var(--muted); margin: 6px 0 0; text-align: center; }
+    canvas { display: none; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>⚡ فاحص العداد</h1>
+      <span class="badge">يعمل بدون إنترنت</span>
+    </header>
+
+    <div class="card">
+      <div class="grid">
+        <div>
+          <label for="amps">التيار المقاس (أمبير)</label>
+          <input id="amps" type="number" step="0.01" min="0" value="1.3" />
+        </div>
+        <div>
+          <label for="imp">ثابت العداد (نبضة/ك.و.س)</label>
+          <input id="imp" type="number" step="1" min="1" value="1600" />
+        </div>
+        <div>
+          <label for="voltage">الجهد (فولت)</label>
+          <input id="voltage" type="number" step="1" min="1" value="220" />
+        </div>
+        <div>
+          <label for="pf">معامل القدرة (PF)</label>
+          <input id="pf" type="number" step="0.01" min="0.1" max="1" value="1" />
+        </div>
+      </div>
+
+      <div style="margin-top:10px;">
+        <label for="phase">نوع النظام</label>
+        <select id="phase">
+          <option value="1">وجه واحد (Single Phase)</option>
+          <option value="3">ثلاثة أوجه متوازنة (× √3)</option>
+        </select>
+      </div>
+
+      <div class="presets">
+        <button type="button" onclick="setPreset(220, 1)">220V / PF 1.0</button>
+        <button type="button" onclick="setPreset(220, 0.85)">220V / PF 0.85</button>
+        <button type="button" onclick="setPreset(230, 1)">230V / PF 1.0</button>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <div class="k">الزمن المتوقع بين النبضات</div>
+          <div class="v" id="expInterval">—</div>
+        </div>
+        <div class="stat">
+          <div class="k">الزمن الفعلي المرصود</div>
+          <div class="v" id="actInterval">—</div>
+        </div>
+        <div class="stat">
+          <div class="k">القدرة المحسوبة</div>
+          <div class="v" id="powerText">—</div>
+        </div>
+        <div class="stat">
+          <div class="k">نبضة / دقيقة (المتوقع)</div>
+          <div class="v" id="ppmText">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="compare">
+        <div class="led-card">
+          <div style="font-size:0.82rem;color:var(--muted);">لمبة التطبيق (المتوقع)</div>
+          <div class="led" id="expLed"></div>
+          <div id="expState" style="font-size:0.82rem;">متوقف</div>
+        </div>
+        <div class="led-card">
+          <div style="font-size:0.82rem;color:var(--muted);">كاميرا العداد (الفعلي)</div>
+          <div class="led" id="actLed"></div>
+          <div id="actCount" style="font-size:0.82rem;">0 نبضة</div>
+        </div>
+      </div>
+
+      <div class="status-bar" id="statusBar">شغّل الكاميرا أو استخدم الزر اليدوي للمقارنة</div>
+
+      <div class="row">
+        <button type="button" class="primary" id="camBtn">تشغيل الكاميرا</button>
+        <button type="button" id="simBtn">تشغيل المحاكاة</button>
+        <button type="button" id="resetBtn">تصفير</button>
+      </div>
+
+      <div class="cam-wrap">
+        <video id="video" autoplay playsinline muted></video>
+        <div class="reticle"></div>
+      </div>
+      <canvas id="canvas"></canvas>
+
+      <div style="margin-top:10px;">
+        <label for="sens">حساسية رصد الوميض: <span id="sensVal">35</span></label>
+        <input id="sens" type="range" min="10" max="90" value="35" />
+      </div>
+
+      <button type="button" class="success tap-btn" id="tapBtn">تسجيل نبضة يدوياً (اضغط مع كل ومضة)</button>
+      <p class="small">لا يتم حفظ أي بيانات أو صور — كل المعالجة تتم محلياً داخل الهاتف.</p>
+    </div>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const els = {
+      amps: $('amps'), imp: $('imp'), voltage: $('voltage'), pf: $('pf'), phase: $('phase'),
+      expInterval: $('expInterval'), actInterval: $('actInterval'), powerText: $('powerText'), ppmText: $('ppmText'),
+      expLed: $('expLed'), actLed: $('actLed'), expState: $('expState'), actCount: $('actCount'),
+      statusBar: $('statusBar'), camBtn: $('camBtn'), simBtn: $('simBtn'), resetBtn: $('resetBtn'),
+      video: $('video'), canvas: $('canvas'), sens: $('sens'), sensVal: $('sensVal'), tapBtn: $('tapBtn')
+    };
+
+    let expectedSec = Infinity;
+    let simTimer = null;
+    let stream = null;
+    let rafId = null;
+    let pulseTimes = [];
+    let lastPulseAt = 0;
+    let baseline = null;
+
+    function setPreset(v, pf) {
+      els.voltage.value = v;
+      els.pf.value = pf;
+      calculate();
+    }
+
+    function flash(el, cls) {
+      el.classList.add(cls);
+      setTimeout(() => el.classList.remove(cls), 130);
+    }
+
+    function calculate() {
+      const i = Math.max(0, parseFloat(els.amps.value) || 0);
+      const imp = Math.max(1, parseFloat(els.imp.value) || 1600);
+      const v = Math.max(1, parseFloat(els.voltage.value) || 220);
+      const pf = Math.min(1, Math.max(0.01, parseFloat(els.pf.value) || 1));
+      const mult = els.phase.value === '3' ? Math.sqrt(3) : 1;
+
+      const watts = v * i * pf * mult;
+      const kw = watts / 1000;
+      const pph = kw * imp;
+      const ppm = pph / 60;
+      expectedSec = pph > 0 ? 3600 / pph : Infinity;
+
+      els.powerText.textContent = `${watts.toFixed(0)} W`;
+      els.ppmText.textContent = ppm.toFixed(2);
+      els.expInterval.textContent = Number.isFinite(expectedSec) ? `${expectedSec.toFixed(2)} ث` : '∞';
+
+      if (simTimer) startSim();
+      updateComparison();
+    }
+
+    function startSim() {
+      clearInterval(simTimer);
+      simTimer = null;
+      if (!Number.isFinite(expectedSec) || expectedSec <= 0) {
+        els.expState.textContent = 'متوقف';
+        els.simBtn.textContent = 'تشغيل المحاكاة';
+        return;
+      }
+      flash(els.expLed, 'expected-on');
+      simTimer = setInterval(() => flash(els.expLed, 'expected-on'), expectedSec * 1000);
+      els.expState.textContent = 'يعمل';
+      els.simBtn.textContent = 'إيقاف المحاكاة';
+    }
+
+    function registerPulse(now) {
+      if (now - lastPulseAt < 220) return;
+      lastPulseAt = now;
+      flash(els.actLed, 'actual-on');
+      pulseTimes.push(now);
+      if (pulseTimes.length > 8) pulseTimes.shift();
+      els.actCount.textContent = `${pulseTimes.length} نبضة`;
+      updateComparison();
+    }
+
+    function updateComparison() {
+      if (pulseTimes.length < 2) {
+        els.actInterval.textContent = '—';
+        return;
+      }
+      let sum = 0;
+      for (let k = 1; k < pulseTimes.length; k++) sum += (pulseTimes[k] - pulseTimes[k - 1]) / 1000;
+      const avgAct = sum / (pulseTimes.length - 1);
+      els.actInterval.textContent = `${avgAct.toFixed(2)} ث`;
+
+      if (!Number.isFinite(expectedSec) || expectedSec <= 0) return;
+      const diffPct = ((expectedSec - avgAct) / expectedSec) * 100;
+      els.statusBar.className = 'status-bar';
+      if (Math.abs(diffPct) <= 10) {
+        els.statusBar.classList.add('ok');
+        els.statusBar.textContent = `مطابق تقريباً (فرق ${Math.abs(diffPct).toFixed(1)}%)`;
+      } else if (diffPct > 10) {
+        els.statusBar.classList.add('fast');
+        els.statusBar.textContent = `أسرع من المتوقع بـ ${diffPct.toFixed(1)}%`;
+      } else {
+        els.statusBar.classList.add('slow');
+        els.statusBar.textContent = `أبطأ من المتوقع بـ ${Math.abs(diffPct).toFixed(1)}%`;
+      }
+    }
+
+    function resetAll() {
+      pulseTimes = [];
+      lastPulseAt = 0;
+      baseline = null;
+      els.actCount.textContent = '0 نبضة';
+      els.actInterval.textContent = '—';
+      els.statusBar.className = 'status-bar';
+      els.statusBar.textContent = 'تم التصفير — جاهز للفحص';
+    }
+
+    function analyzeFrame() {
+      if (!stream) return;
+      const w = 160, h = 120;
+      const ctx = els.canvas.getContext('2d', { willReadFrequently: true });
+      if (els.video.readyState >= 2) {
+        els.canvas.width = w;
+        els.canvas.height = h;
+        ctx.drawImage(els.video, 0, 0, w, h);
+        const data = ctx.getImageData(w / 2 - 14, h / 2 - 14, 28, 28).data;
+        let score = 0;
+        const pixels = data.length / 4;
+        for (let i = 0; i < data.length; i += 4) {
+          const r = data[i], g = data[i + 1], b = data[i + 2];
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          const redBoost = Math.max(0, r - g * 0.6 - b * 0.4);
+          score += lum + redBoost;
+        }
+        score /= pixels;
+        if (baseline === null) baseline = score;
+        const thresh = parseFloat(els.sens.value) || 35;
+        if (score - baseline > thresh) {
+          registerPulse(performance.now());
+        } else {
+          baseline = baseline * 0.92 + score * 0.08;
+        }
+      }
+      rafId = requestAnimationFrame(analyzeFrame);
+    }
+
+    async function toggleCamera() {
+      if (stream) {
+        stream.getTracks().forEach(t => t.stop());
+        stream = null;
+        if (rafId) cancelAnimationFrame(rafId);
+        els.video.srcObject = null;
+        els.camBtn.textContent = 'تشغيل الكاميرا';
+        els.camBtn.className = 'primary';
+        return;
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false
+        });
+        els.video.srcObject = stream;
+        baseline = null;
+        els.camBtn.textContent = 'إيقاف الكاميرا';
+        els.camBtn.className = 'danger';
+        analyzeFrame();
+      } catch (err) {
+        els.statusBar.className = 'status-bar fast';
+        els.statusBar.textContent = 'تعذر فتح الكاميرا — تأكد من منح الإذن';
+      }
+    }
+
+    els.camBtn.addEventListener('click', toggleCamera);
+    els.simBtn.addEventListener('click', () => {
+      if (simTimer) {
+        clearInterval(simTimer);
+        simTimer = null;
+        els.expState.textContent = 'متوقف';
+        els.simBtn.textContent = 'تشغيل المحاكاة';
+      } else {
+        startSim();
+      }
+    });
+    els.resetBtn.addEventListener('click', resetAll);
+    els.tapBtn.addEventListener('click', () => registerPulse(performance.now()));
+    els.sens.addEventListener('input', () => { els.sensVal.textContent = els.sens.value; });
+    ['amps', 'imp', 'voltage', 'pf', 'phase'].forEach(id => {
+      els[id].addEventListener('input', calculate);
+      els[id].addEventListener('change', calculate);
+    });
+
+    calculate();
+  </script>
+</body>
+</html>
