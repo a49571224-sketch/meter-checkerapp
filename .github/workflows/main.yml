@@ -1,0 +1,9 @@
+name: Build
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -o meter-checkerapp-main.zip
+      - run: ls -la
